@@ -10,9 +10,15 @@ JSON
   "theme_color": "#090d16",
   "icons": [
     {
-      "src": "https://svgs.scryfall.io/card-symbols/C.svg",
+      "src": "https://cdn-icons-png.flaticon.com/512/686/686589.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "https://cdn-icons-png.flaticon.com/512/686/686589.png",
       "sizes": "512x512",
-      "type": "image/svg+xml",
+      "type": "image/png",
       "purpose": "any"
     }
   ]
