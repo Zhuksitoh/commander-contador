@@ -1,676 +1,704 @@
+<!-- Creado por Guillermo Malhue (Zhuksitoh) - 2026 -->
 <!DOCTYPE html>
-<html lang="es" class="dark">
+<html lang="es">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <!-- Etiquetas de pantalla completa para Android (Chrome) e iPhone (Safari) -->
-  <meta name="mobile-web-app-capable" content="yes" />
-  <meta name="apple-mobile-web-app-capable" content="yes" />
-  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <meta name="theme-color" content="#090d16" />
-  <title>Commander Life Tracker</title>
-  <!-- Tailwind CSS -->
-  <script src="https://cdn.tailwindcss.com"></script>
-  <!-- Fuentes Google Inter & Cinzel -->
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;900&family=Inter:wght@400;600;700;900&display=swap" rel="stylesheet" />
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  
+  <!-- Configuración PWA y Pantalla Completa -->
+  <link rel="manifest" href="manifest.json">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="theme-color" content="#090d16">
+  
+  <title>Contador Commander MTG</title>
   <style>
-    html, body {
-      height: 100dvh;
-      width: 100vw;
+    :root {
+      --bg-dark: #090d16;
+      --card-radius: 18px;
+      --accent-gold: #f59e0b;
+    }
+
+    * {
+      box-sizing: border-box;
       margin: 0;
       padding: 0;
-    }
-
-    body {
-      font-family: 'Inter', sans-serif;
-      background-color: #090d16;
-      color: #f8fafc;
       user-select: none;
+      -webkit-user-select: none;
       -webkit-tap-highlight-color: transparent;
-      overflow: hidden;
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
     }
 
-    /* Transición suave para la tarjeta completa (incluye imagen de fondo + botones + textos) */
-    .player-card-rotatable {
-      transition: transform 0.38s cubic-bezier(0.34, 1.56, 0.64, 1), background-image 0.4s ease-in-out;
+    html, body {
+      width: 100%;
+      height: 100dvh;
+      overflow: hidden;
+      background-color: var(--bg-dark);
+      color: #ffffff;
+    }
+
+    /* Grilla principal 2x2 */
+    .board {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      grid-template-rows: 1fr 1fr;
+      gap: 10px;
+      width: 100%;
+      height: 100dvh;
+      padding: 10px;
+      position: relative;
+    }
+
+    /* Tarjeta de jugador */
+    .player {
+      position: relative;
+      border-radius: var(--card-radius);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 12px 16px;
+      transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
       background-size: cover;
       background-position: center 20%;
-      transform-origin: center center;
     }
 
-    /* Rotación de 180 grados de toda la tarjeta incluyendo la foto del comandante */
-    .player-card-rotatable.is-flipped {
+    /* Temas por jugador */
+    .p1 { background: radial-gradient(circle at center, #112244 0%, #091226 100%); }
+    .p2 { background: radial-gradient(circle at center, #3b1219 0%, #1d080c 100%); }
+    .p3 { background: radial-gradient(circle at center, #0e3326 0%, #061a13 100%); }
+    .p4 { background: radial-gradient(circle at center, #2b1445 0%, #140822 100%); }
+
+    /* Capa oscura sobre imagen de comandante */
+    .player::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(180deg, rgba(6, 10, 18, 0.58) 0%, rgba(6, 10, 18, 0.72) 100%);
+      opacity: 0;
+      transition: opacity 0.3s ease;
+      z-index: 0;
+    }
+
+    .player.has-art::before {
+      opacity: 1;
+    }
+
+    .player.rotated {
       transform: rotate(180deg);
     }
 
-    /* Sombra intensa en los números de vida para que siempre se lean sobre el arte */
-    .life-shadow {
-      text-shadow: 0 4px 16px rgba(0, 0, 0, 0.95), 0 2px 4px rgba(0, 0, 0, 0.95);
+    .player > * {
+      position: relative;
+      z-index: 1;
     }
 
-    /* Scrollbar discreto */
-    ::-webkit-scrollbar {
-      width: 6px;
+    /* Cabecera de jugador */
+    .player-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 8px;
     }
-    ::-webkit-scrollbar-track {
+
+    .player-info {
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+    }
+
+    .player-name {
+      font-size: 0.95rem;
+      font-weight: 800;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: #f8fafc;
+      cursor: pointer;
+    }
+
+    .commander-label {
+      font-size: 0.75rem;
+      font-style: italic;
+      color: #cbd5e1;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      max-width: 170px;
+    }
+
+    .header-actions {
+      display: flex;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .btn-mini {
+      background: rgba(15, 23, 42, 0.75);
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      color: #f8fafc;
+      border-radius: 10px;
+      padding: 6px 10px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      backdrop-filter: blur(4px);
+    }
+
+    .btn-mini:active {
+      transform: scale(0.94);
+    }
+
+    .btn-rotate.active {
+      background: var(--accent-gold);
+      color: #090d16;
+      border-color: var(--accent-gold);
+    }
+
+    .btn-cmd {
+      border-color: rgba(245, 158, 11, 0.55);
+      color: #fcd34d;
+    }
+
+    /* Controles centrales de vida */
+    .life-controls {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      margin: auto 0;
+    }
+
+    .btn-step {
+      background: rgba(15, 23, 42, 0.7);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 12px;
+      width: 44px;
+      height: 44px;
+      font-size: 0.95rem;
+      font-weight: 800;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .btn-step.minus5 { color: #f87171; }
+    .btn-step.plus5 { color: #34d399; }
+
+    .btn-main {
+      background: rgba(15, 23, 42, 0.85);
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      color: #ffffff;
+      border-radius: 16px;
+      width: 56px;
+      height: 56px;
+      font-size: 1.8rem;
+      font-weight: 700;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .btn-step:active, .btn-main:active {
+      transform: scale(0.92);
+      background: rgba(255, 255, 255, 0.2);
+    }
+
+    .life-total {
+      font-size: clamp(2.8rem, 7vw, 4.4rem);
+      font-weight: 900;
+      min-width: 96px;
+      text-align: center;
+      line-height: 1;
+      text-shadow: 0 4px 16px rgba(0, 0, 0, 0.75);
+    }
+
+    .life-total.danger {
+      color: #f87171;
+    }
+
+    /* Botón Central MESA */
+    .center-hub {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      width: 72px;
+      height: 72px;
+      border-radius: 50%;
+      background: #111827;
+      border: 2.5px solid var(--accent-gold);
+      box-shadow: 0 0 24px rgba(0, 0, 0, 0.9), 0 0 12px rgba(245, 158, 11, 0.35);
+      color: var(--accent-gold);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.72rem;
+      font-weight: 800;
+      letter-spacing: 0.05em;
+      cursor: pointer;
+      z-index: 20;
+    }
+
+    .center-hub:active {
+      transform: translate(-50%, -50%) scale(0.93);
+    }
+
+    /* Ajuste fino para pantallas apaisadas (landscape) */
+    @media (orientation: landscape) and (max-height: 500px) {
+      .board { gap: 8px; padding: 8px; }
+      .player { padding: 8px 14px; }
+      .btn-step { width: 38px; height: 38px; font-size: 0.85rem; }
+      .btn-main { width: 48px; height: 48px; font-size: 1.5rem; }
+      .life-total { font-size: 3rem; min-width: 82px; }
+      .center-hub { width: 64px; height: 64px; font-size: 0.65rem; }
+    }
+
+    /* Modales */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(3, 7, 18, 0.82);
+      backdrop-filter: blur(6px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 50;
+      padding: 16px;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal-card {
+      background: #111827;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      border-radius: 20px;
+      width: 100%;
+      max-width: 420px;
+      max-height: 88dvh;
+      display: flex;
+      flex-direction: column;
+      padding: 20px;
+      box-shadow: 0 20px 40px rgba(0, 0, 0, 0.8);
+    }
+
+    .modal-title {
+      font-size: 1.15rem;
+      font-weight: 800;
+      color: var(--accent-gold);
+      margin-bottom: 14px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .modal-close {
+      background: transparent;
+      border: none;
+      color: #94a3b8;
+      font-size: 1.4rem;
+      cursor: pointer;
+    }
+
+    .menu-btn {
+      width: 100%;
+      padding: 13px 16px;
+      margin-bottom: 10px;
+      border-radius: 12px;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      background: #1e293b;
+      color: #f8fafc;
+      font-size: 0.95rem;
+      font-weight: 700;
+      cursor: pointer;
+      text-align: left;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .menu-btn:active {
+      background: #334155;
+    }
+
+    .menu-btn.danger {
+      border-color: rgba(248, 113, 113, 0.4);
+      color: #fca5a5;
+    }
+
+    /* Buscador Scryfall */
+    .search-box {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    .search-input {
+      flex: 1;
+      padding: 10px 14px;
+      border-radius: 12px;
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      background: #0f172a;
+      color: #ffffff;
+      font-size: 0.95rem;
+      outline: none;
+    }
+
+    .search-input:focus {
+      border-color: var(--accent-gold);
+    }
+
+    .results-list {
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      max-height: 50dvh;
+    }
+
+    .result-item {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 8px;
+      border-radius: 12px;
+      background: #1e293b;
+      cursor: pointer;
+      border: 1px solid transparent;
+    }
+
+    .result-item:hover {
+      border-color: var(--accent-gold);
+    }
+
+    .result-thumb {
+      width: 48px;
+      height: 36px;
+      object-fit: cover;
+      border-radius: 6px;
       background: #0f172a;
     }
-    ::-webkit-scrollbar-thumb {
-      background: #334155;
-      border-radius: 9999px;
+
+    .result-name {
+      font-size: 0.9rem;
+      font-weight: 700;
+    }
+
+    .result-type {
+      font-size: 0.72rem;
+      color: #94a3b8;
+    }
+
+    .credits {
+      margin-top: 8px;
+      text-align: center;
+      font-size: 0.72rem;
+      color: #64748b;
     }
   </style>
 </head>
-<body class="h-[100dvh] w-screen flex flex-col justify-between p-2 sm:p-3 relative">
+<body>
 
-  <!-- Cuadrícula Principal 2x2 -->
-  <main id="players-grid" class="grid grid-cols-1 sm:grid-cols-2 grid-rows-4 sm:grid-rows-2 gap-2.5 sm:gap-3.5 w-full h-full">
-    <!-- Los 4 paneles se generan dinámicamente -->
+  <main class="board" id="board">
+    <!-- Jugador 1 (Arriba Izquierda) -->
+    <section class="player p1 rotated" id="player-0" data-rotated="true">
+      <div class="player-header">
+        <div class="player-info">
+          <span class="player-name" onclick="renamePlayer(0)">JUGADOR 1</span>
+          <span class="commander-label" id="cmd-name-0">Sin comandante</span>
+        </div>
+        <div class="header-actions">
+          <button class="btn-mini btn-rotate active" id="rot-btn-0" onclick="toggleRotate(0)">↻ 180°</button>
+          <button class="btn-mini btn-cmd" onclick="openCmdModal(0)">🖼 Comandante</button>
+        </div>
+      </div>
+      <div class="life-controls">
+        <button class="btn-step minus5" onclick="changeLife(0, -5)">-5</button>
+        <button class="btn-main" onclick="changeLife(0, -1)">−</button>
+        <div class="life-total" id="life-0">40</div>
+        <button class="btn-main" onclick="changeLife(0, 1)">+</button>
+        <button class="btn-step plus5" onclick="changeLife(0, 5)">+5</button>
+      </div>
+    </section>
+
+    <!-- Jugador 2 (Arriba Derecha) -->
+    <section class="player p2 rotated" id="player-1" data-rotated="true">
+      <div class="player-header">
+        <div class="player-info">
+          <span class="player-name" onclick="renamePlayer(1)">JUGADOR 2</span>
+          <span class="commander-label" id="cmd-name-1">Sin comandante</span>
+        </div>
+        <div class="header-actions">
+          <button class="btn-mini btn-rotate active" id="rot-btn-1" onclick="toggleRotate(1)">↻ 180°</button>
+          <button class="btn-mini btn-cmd" onclick="openCmdModal(1)">🖼 Comandante</button>
+        </div>
+      </div>
+      <div class="life-controls">
+        <button class="btn-step minus5" onclick="changeLife(1, -5)">-5</button>
+        <button class="btn-main" onclick="changeLife(1, -1)">−</button>
+        <div class="life-total" id="life-1">40</div>
+        <button class="btn-main" onclick="changeLife(1, 1)">+</button>
+        <button class="btn-step plus5" onclick="changeLife(1, 5)">+5</button>
+      </div>
+    </section>
+
+    <!-- Jugador 3 (Abajo Izquierda) -->
+    <section class="player p3" id="player-2" data-rotated="false">
+      <div class="player-header">
+        <div class="player-info">
+          <span class="player-name" onclick="renamePlayer(2)">JUGADOR 3</span>
+          <span class="commander-label" id="cmd-name-2">Sin comandante</span>
+        </div>
+        <div class="header-actions">
+          <button class="btn-mini btn-rotate" id="rot-btn-2" onclick="toggleRotate(2)">↻ 180°</button>
+          <button class="btn-mini btn-cmd" onclick="openCmdModal(2)">🖼 Comandante</button>
+        </div>
+      </div>
+      <div class="life-controls">
+        <button class="btn-step minus5" onclick="changeLife(2, -5)">-5</button>
+        <button class="btn-main" onclick="changeLife(2, -1)">−</button>
+        <div class="life-total" id="life-2">40</div>
+        <button class="btn-main" onclick="changeLife(2, 1)">+</button>
+        <button class="btn-step plus5" onclick="changeLife(2, 5)">+5</button>
+      </div>
+    </section>
+
+    <!-- Jugador 4 (Abajo Derecha) -->
+    <section class="player p4" id="player-3" data-rotated="false">
+      <div class="player-header">
+        <div class="player-info">
+          <span class="player-name" onclick="renamePlayer(3)">JUGADOR 4</span>
+          <span class="commander-label" id="cmd-name-3">Sin comandante</span>
+        </div>
+        <div class="header-actions">
+          <button class="btn-mini btn-rotate" id="rot-btn-3" onclick="toggleRotate(3)">↻ 180°</button>
+          <button class="btn-mini btn-cmd" onclick="openCmdModal(3)">🖼 Comandante</button>
+        </div>
+      </div>
+      <div class="life-controls">
+        <button class="btn-step minus5" onclick="changeLife(3, -5)">-5</button>
+        <button class="btn-main" onclick="changeLife(3, -1)">−</button>
+        <div class="life-total" id="life-3">40</div>
+        <button class="btn-main" onclick="changeLife(3, 1)">+</button>
+        <button class="btn-step plus5" onclick="changeLife(3, 5)">+5</button>
+      </div>
+    </section>
+
+    <!-- Botón Central MESA -->
+    <button class="center-hub" onclick="openMesaModal()" title="Opciones de Mesa">
+      <span>☰</span>
+      <span>MESA</span>
+    </button>
   </main>
 
-  <!-- Botón Central Flotante (Menú de Mesa) -->
-  <div class="fixed inset-0 pointer-events-none flex items-center justify-center z-20">
-    <button
-      onclick="openCenterMenu()"
-      title="Opciones de mesa"
-      class="pointer-events-auto w-14 h-14 sm:w-16 sm:h-16 rounded-full bg-slate-900/95 border-2 border-amber-500/80 shadow-[0_0_25px_rgba(245,158,11,0.45)] flex flex-col items-center justify-center text-amber-400 hover:scale-105 active:scale-95 transition-transform"
-    >
-      <svg xmlns="http://www.w3.org/2000/svg" class="w-6 h-6 sm:w-7 sm:h-7" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-        <path d="M12 2L2 7l10 5 10-5-10-5z"/>
-        <path d="M2 17l10 5 10-5"/>
-        <path d="M2 12l10 5 10-5"/>
-      </svg>
-      <span class="text-[9px] font-bold uppercase tracking-wider mt-0.5">Mesa</span>
-    </button>
-  </div>
-
-  <!-- MODAL 1: Buscador de Comandantes en vivo (Scryfall API) -->
-  <div id="search-modal" class="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 hidden flex items-end sm:items-center justify-center p-0 sm:p-4">
-    <div class="bg-slate-900 border border-slate-700 w-full max-w-lg rounded-t-3xl sm:rounded-3xl shadow-2xl flex flex-col max-h-[88dvh] overflow-hidden">
-
-      <!-- Cabecera del Modal -->
-      <div class="p-4 border-b border-slate-800 flex items-center justify-between">
-        <div>
-          <span id="modal-player-badge" class="text-xs font-bold uppercase tracking-wider text-amber-400">Jugador 1</span>
-          <h2 class="text-lg font-bold text-white">Buscar Comandante</h2>
-        </div>
-        <button onclick="closeSearchModal()" class="p-2 rounded-full bg-slate-800 text-slate-300 hover:text-white hover:bg-slate-700 transition">
-          <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
-          </svg>
-        </button>
+  <!-- Modal MESA -->
+  <div class="modal-backdrop" id="mesaModal" onclick="closeModalOnBg(event, 'mesaModal')">
+    <div class="modal-card">
+      <div class="modal-title">
+        <span>Opciones de Mesa</span>
+        <button class="modal-close" onclick="closeModal('mesaModal')">✕</button>
       </div>
-
-      <!-- Barra de búsqueda -->
-      <div class="p-4 bg-slate-950/50">
-        <div class="relative">
-          <input
-            id="commander-search-input"
-            type="text"
-            placeholder="Ej: Atraxa, Ur-Dragon, Krenko, Yuriko..."
-            autocomplete="off"
-            class="w-full bg-slate-800 text-white placeholder-slate-400 border border-slate-700 focus:border-amber-500 focus:ring-2 focus:ring-amber-500/30 rounded-2xl py-3 pl-11 pr-4 text-base outline-none transition"
-          />
-          <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5 text-slate-400 absolute left-3.5 top-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M17 11a6 6 0 11-12 0 6 6 0 0112 0z" />
-          </svg>
-        </div>
-        <div class="flex items-center justify-between mt-2 px-1">
-          <p class="text-xs text-slate-400">Busca en español o inglés</p>
-          <label class="flex items-center gap-1.5 text-xs text-slate-300 cursor-pointer">
-            <input id="only-commanders-toggle" type="checkbox" checked class="rounded accent-amber-500 w-3.5 h-3.5" onchange="triggerSearch()" />
-            <span>Solo comandantes legales</span>
-          </label>
-        </div>
-      </div>
-
-      <!-- Lista de Resultados -->
-      <div id="search-results" class="p-4 overflow-y-auto flex-1 space-y-2.5 min-h-[220px]">
-        <div class="text-center py-6 text-slate-400">
-          <p class="text-sm mb-3">Escribe el nombre de tu comandante o prueba uno popular:</p>
-          <div class="flex flex-wrap justify-center gap-2">
-            <button onclick="quickSearch('Atraxa, Praetors\' Voice')" class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-amber-300 border border-slate-700">Atraxa</button>
-            <button onclick="quickSearch('The Ur-Dragon')" class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-amber-300 border border-slate-700">The Ur-Dragon</button>
-            <button onclick="quickSearch('Yuriko, the Tiger\'s Shadow')" class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-amber-300 border border-slate-700">Yuriko</button>
-            <button onclick="quickSearch('Edgar Markov')" class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-amber-300 border border-slate-700">Edgar Markov</button>
-            <button onclick="quickSearch('Krenko, Mob Boss')" class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-amber-300 border border-slate-700">Krenko</button>
-          </div>
-        </div>
-      </div>
-
-      <!-- Pie del Modal (Quitar comandante) -->
-      <div id="remove-commander-bar" class="p-3 bg-slate-950 border-t border-slate-800 hidden">
-        <button onclick="clearCurrentCommander()" class="w-full py-2.5 rounded-xl bg-red-950/60 hover:bg-red-900/70 text-red-300 border border-red-800/60 text-xs font-semibold transition">
-          Quitar comandante asignado
-        </button>
-      </div>
+      <button class="menu-btn" onclick="toggleFullscreen()">
+        <span>⛶ Pantalla Completa (Ocultar barra)</span>
+        <span id="fs-status">Activar</span>
+      </button>
+      <button class="menu-btn" onclick="flipAllPlayers()">
+        <span>🔄 Invertir 180° toda la mesa</span>
+      </button>
+      <button class="menu-btn" onclick="rollD20()">
+        <span>🎲 Tirar Dado D20 (Quién parte)</span>
+        <span id="dice-result" style="color: #fcd34d;">—</span>
+      </button>
+      <button class="menu-btn danger" onclick="resetGame()">
+        <span>↺ Reiniciar vidas a 40</span>
+      </button>
+      <div class="credits">Creado por Guillermo Malhue (Zhuksitoh) · 2026</div>
     </div>
   </div>
 
-  <!-- MODAL 2: Menú Central de Mesa -->
-  <div id="center-menu-modal" class="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
-    <div class="bg-slate-900 border border-slate-700 w-full max-w-sm rounded-3xl p-5 shadow-2xl space-y-4">
-      <div class="flex items-center justify-between">
-        <h3 class="text-lg font-bold text-white flex items-center gap-2">
-          <span class="text-amber-400">⚔️</span> Opciones de Mesa
-        </h3>
-        <button onclick="closeCenterMenu()" class="p-1.5 rounded-full bg-slate-800 text-slate-400 hover:text-white">
-          <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
-          </svg>
-        </button>
+  <!-- Modal Buscador Comandante -->
+  <div class="modal-backdrop" id="cmdModal" onclick="closeModalOnBg(event, 'cmdModal')">
+    <div class="modal-card">
+      <div class="modal-title">
+        <span>Elegir Comandante</span>
+        <button class="modal-close" onclick="closeModal('cmdModal')">✕</button>
       </div>
-
-      <div class="space-y-2.5">
-        <button onclick="toggleFullscreenMode()" class="w-full py-3 px-4 rounded-2xl bg-slate-800 hover:bg-slate-700 text-emerald-300 border border-emerald-500/30 font-semibold text-sm flex items-center justify-center gap-2 transition">
-          <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M4 8V4m0 0h4M4 4l5 5m11-1V4m0 0h-4m4 0l-5 5M4 16v4m0 0h4m-4 0l5-5m11 5l-5-5m5 5v-4m0 4h-4" />
-          </svg>
-          <span id="fullscreen-btn-label">Pantalla Completa</span>
-        </button>
-
-        <button onclick="resetLives(false)" class="w-full py-3.5 px-4 rounded-2xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-sm flex items-center justify-center gap-2 shadow-lg transition active:scale-98">
-          <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
-          </svg>
-          Reiniciar Vidas a 40 (Mantener Comandantes)
-        </button>
-
-        <button onclick="toggleTableFlip()" class="w-full py-3 px-4 rounded-2xl bg-slate-800 hover:bg-slate-700 text-amber-300 border border-amber-500/30 font-semibold text-sm flex items-center justify-center gap-2 transition">
-          <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M7 16V4m0 0L3 8m4-4l4 4m6 0v12m0 0l4-4m-4 4l-4-4" />
-          </svg>
-          Mesa: Girar Todos 180°
-        </button>
-
-        <button onclick="resetLives(true)" class="w-full py-3 px-4 rounded-2xl bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 font-semibold text-sm flex items-center justify-center gap-2 transition">
-          Nueva Mesa (Limpiar Vidas y Comandantes)
-        </button>
+      <div class="search-box">
+        <input type="text" class="search-input" id="cmdSearchInput" placeholder="Ej: Atraxa, Yuriko, Ur-Dragon..." oninput="debouncedSearch()">
       </div>
-
-      <p class="text-[11px] text-center text-slate-500 pt-1">
-        Creado por Guillermo Malhue
-      </p>
+      <div class="results-list" id="cmdResults">
+        <div style="color:#94a3b8; font-size:0.85rem; text-align:center; padding:16px;">
+          Escribe el nombre de tu comandante en inglés o español
+        </div>
+      </div>
+      <button class="menu-btn danger" style="margin-top:12px; margin-bottom:0;" onclick="clearCommander()">
+        <span>🗑 Quitar imagen de comandante</span>
+      </button>
     </div>
-  </div>
-
-  <!-- Toast / Notificación rápida -->
-  <div id="toast" class="fixed bottom-5 left-1/2 -translate-x-1/2 bg-slate-800 text-white border border-slate-600 px-4 py-2 rounded-full text-xs font-semibold shadow-xl opacity-0 pointer-events-none transition-opacity duration-300 z-50">
-    Vidas reiniciadas a 40
   </div>
 
   <script>
-    /**
-     * ESTADO DE LA APLICACIÓN
-     */
-    const DEFAULT_PLAYERS = [
-      { id: 0, name: 'Jugador 1', life: 40, accent: 'from-blue-950/90 to-slate-950/95', border: 'border-blue-500/40', commander: null, flipped: false },
-      { id: 1, name: 'Jugador 2', life: 40, accent: 'from-red-950/90 to-slate-950/95', border: 'border-red-500/40', commander: null, flipped: false },
-      { id: 2, name: 'Jugador 3', life: 40, accent: 'from-emerald-950/90 to-slate-950/95', border: 'border-emerald-500/40', commander: null, flipped: false },
-      { id: 3, name: 'Jugador 4', life: 40, accent: 'from-purple-950/90 to-slate-950/95', border: 'border-purple-500/40', commander: null, flipped: false }
-    ];
-
-    let players = loadState();
-    let activePlayerId = null;
+    const lives = [40, 40, 40, 40];
+    let activePlayer = 0;
     let searchTimeout = null;
-    let holdInterval = null;
-    let holdTimeout = null;
 
-    function loadState() {
-      try {
-        const saved = localStorage.getItem('mtg_commander_proto_v2');
-        if (!saved) return JSON.parse(JSON.stringify(DEFAULT_PLAYERS));
-        const parsed = JSON.parse(saved);
-        return parsed.map((p, idx) => ({ ...DEFAULT_PLAYERS[idx], ...p }));
-      } catch (e) {
-        return JSON.parse(JSON.stringify(DEFAULT_PLAYERS));
+    function changeLife(playerIdx, delta) {
+      lives[playerIdx] += delta;
+      const el = document.getElementById(`life-${playerIdx}`);
+      el.textContent = lives[playerIdx];
+      el.classList.toggle('danger', lives[playerIdx] <= 10);
+    }
+
+    function toggleRotate(playerIdx) {
+      const card = document.getElementById(`player-${playerIdx}`);
+      const btn = document.getElementById(`rot-btn-${playerIdx}`);
+      const isRotated = card.classList.toggle('rotated');
+      btn.classList.toggle('active', isRotated);
+    }
+
+    function flipAllPlayers() {
+      for (let i = 0; i < 4; i++) {
+        toggleRotate(i);
+      }
+      closeModal('mesaModal');
+    }
+
+    function renamePlayer(playerIdx) {
+      const nameEl = document.querySelector(`#player-${playerIdx} .player-name`);
+      const nuevo = prompt('Nombre del jugador:', nameEl.textContent);
+      if (nuevo && nuevo.trim()) {
+        nameEl.textContent = nuevo.trim();
       }
     }
 
-    function saveState() {
-      try {
-        localStorage.setItem('mtg_commander_proto_v2', JSON.stringify(players));
-      } catch (e) {
-        console.warn('No se pudo guardar en localStorage', e);
+    function resetGame() {
+      for (let i = 0; i < 4; i++) {
+        lives[i] = 40;
+        const el = document.getElementById(`life-${i}`);
+        el.textContent = '40';
+        el.classList.remove('danger');
       }
+      closeModal('mesaModal');
     }
 
-    /**
-     * RENDERIZADO DE LOS 4 PANELES
-     * Cada tarjeta rota completa (imagen de fondo + textos + botones) cuando flipped = true.
-     */
-    function renderPlayers() {
-      const grid = document.getElementById('players-grid');
-      grid.innerHTML = '';
-
-      players.forEach((player) => {
-        const hasCommander = Boolean(player.commander && player.commander.artCrop);
-        const bgStyle = hasCommander
-          ? `background-image: url('${player.commander.artCrop}');`
-          : '';
-
-        const overlayClass = hasCommander
-          ? 'bg-gradient-to-t from-black/90 via-black/45 to-black/75'
-          : `bg-gradient-to-br ${player.accent}`;
-
-        const cellWrapper = document.createElement('div');
-        cellWrapper.className = 'w-full h-full relative';
-
-        const card = document.createElement('section');
-        card.className = `player-card-rotatable ${player.flipped ? 'is-flipped' : ''} w-full h-full relative rounded-2xl sm:rounded-3xl border ${player.border} overflow-hidden shadow-lg flex flex-col justify-between`;
-        if (bgStyle) card.setAttribute('style', bgStyle);
-
-        card.innerHTML = `
-          <!-- Capa de contraste sobre la imagen -->
-          <div class="absolute inset-0 ${overlayClass} pointer-events-none"></div>
-
-          <!-- Fila Superior: Nombre + Botón 180° + Botón Comandante -->
-          <div class="relative z-10 flex items-center justify-between px-3.5 pt-2.5 sm:px-4 sm:pt-3.5 gap-2">
-            <div class="flex flex-col min-w-0">
-              <input
-                type="text"
-                value="${escapeHtml(player.name)}"
-                onchange="updatePlayerName(${player.id}, this.value)"
-                aria-label="Nombre del jugador"
-                class="bg-transparent text-xs sm:text-sm font-bold uppercase tracking-wider text-slate-200 focus:text-amber-300 focus:bg-black/40 rounded px-1 -ml-1 outline-none truncate max-w-[120px] sm:max-w-[155px]"
-              />
-              ${
-                player.commander
-                  ? `<span class="text-[11px] sm:text-xs font-semibold text-amber-300 truncate max-w-[145px] sm:max-w-[195px] drop-shadow">${escapeHtml(player.commander.name)}</span>`
-                  : `<span class="text-[11px] text-slate-400 italic">Sin comandante</span>`
-              }
-            </div>
-
-            <div class="flex items-center gap-1.5 shrink-0">
-              <!-- Botón Girar 180° tarjeta completa -->
-              <button
-                onclick="toggleFlip(${player.id})"
-                title="Girar panel completo 180°"
-                aria-label="Girar panel 180 grados"
-                class="flex items-center gap-1 px-2 py-1.5 sm:px-2.5 sm:py-2 rounded-xl ${player.flipped ? 'bg-amber-500 text-slate-950 border-amber-400' : 'bg-black/55 hover:bg-white/15 text-slate-200 border-white/20'} border backdrop-blur-md text-xs font-bold transition active:scale-95 shadow"
-              >
-                <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5 sm:w-4 sm:h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
-                  <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
-                </svg>
-                <span>180°</span>
-              </button>
-
-              <!-- Botón Elegir / Cambiar Comandante -->
-              <button
-                onclick="openSearchModal(${player.id})"
-                class="flex items-center gap-1.5 px-2.5 py-1.5 sm:px-3 sm:py-2 rounded-xl bg-black/55 hover:bg-amber-500 hover:text-slate-950 text-amber-300 border border-amber-400/40 backdrop-blur-md text-xs font-bold transition active:scale-95 shadow"
-              >
-                <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5 sm:w-4 sm:h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
-                  <path stroke-linecap="round" stroke-linejoin="round" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
-                </svg>
-                <span>${player.commander ? 'Cambiar' : 'Comandante'}</span>
-              </button>
-            </div>
-          </div>
-
-          <!-- Fila Central: Contador de Vidas y Botones -5 / -1 / +1 / +5 -->
-          <div class="relative z-10 flex items-center justify-between px-3 sm:px-6 my-auto">
-            <!-- Restar Vida -->
-            <div class="flex items-center gap-1.5 sm:gap-2">
-              <button
-                onpointerdown="startHold(${player.id}, -5)"
-                onpointerup="stopHold()"
-                onpointerleave="stopHold()"
-                onclick="changeLife(${player.id}, -5)"
-                class="w-9 h-9 sm:w-11 sm:h-11 rounded-xl bg-black/45 hover:bg-red-500/30 active:bg-red-500/50 border border-white/15 text-red-300 font-bold text-xs sm:text-sm flex items-center justify-center backdrop-blur-sm transition active:scale-90"
-              >-5</button>
-              <button
-                onpointerdown="startHold(${player.id}, -1)"
-                onpointerup="stopHold()"
-                onpointerleave="stopHold()"
-                onclick="changeLife(${player.id}, -1)"
-                class="w-12 h-12 sm:w-14 sm:h-14 rounded-2xl bg-black/55 hover:bg-red-500/35 active:bg-red-500/60 border border-white/20 text-white font-black text-2xl sm:text-3xl flex items-center justify-center backdrop-blur-sm transition active:scale-90 shadow-md"
-              >−</button>
-            </div>
-
-            <!-- Vidas Actuales -->
-            <div class="flex flex-col items-center justify-center px-2">
-              <span id="life-display-${player.id}" class="life-shadow text-5xl sm:text-7xl font-black tracking-tight tabular-nums ${player.life <= 0 ? 'text-red-500' : 'text-white'}">
-                ${player.life}
-              </span>
-              ${player.life <= 0 ? '<span class="text-[10px] font-bold uppercase tracking-widest text-red-400 bg-black/70 px-2 py-0.5 rounded-full mt-0.5">Derrotado</span>' : ''}
-            </div>
-
-            <!-- Sumar Vida -->
-            <div class="flex items-center gap-1.5 sm:gap-2">
-              <button
-                onpointerdown="startHold(${player.id}, 1)"
-                onpointerup="stopHold()"
-                onpointerleave="stopHold()"
-                onclick="changeLife(${player.id}, 1)"
-                class="w-12 h-12 sm:w-14 sm:h-14 rounded-2xl bg-black/55 hover:bg-emerald-500/35 active:bg-emerald-500/60 border border-white/20 text-white font-black text-2xl sm:text-3xl flex items-center justify-center backdrop-blur-sm transition active:scale-90 shadow-md"
-              >+</button>
-              <button
-                onpointerdown="startHold(${player.id}, 5)"
-                onpointerup="stopHold()"
-                onpointerleave="stopHold()"
-                onclick="changeLife(${player.id}, 5)"
-                class="w-9 h-9 sm:w-11 sm:h-11 rounded-xl bg-black/45 hover:bg-emerald-500/30 active:bg-emerald-500/50 border border-white/15 text-emerald-300 font-bold text-xs sm:text-sm flex items-center justify-center backdrop-blur-sm transition active:scale-90"
-              >+5</button>
-            </div>
-          </div>
-
-          <!-- Espaciador inferior -->
-          <div class="h-2 sm:h-3"></div>
-        `;
-
-        cellWrapper.appendChild(card);
-        grid.appendChild(cellWrapper);
-      });
+    function rollD20() {
+      const n = Math.floor(Math.random() * 20) + 1;
+      const p = Math.floor(Math.random() * 4) + 1;
+      document.getElementById('dice-result').textContent = `D20: ${n} (J${p})`;
     }
 
-    /**
-     * ROTACIÓN 180° Y MODO MESA
-     */
-    function toggleFlip(playerId) {
-      const player = players.find(p => p.id === playerId);
-      if (!player) return;
-      player.flipped = !player.flipped;
-      saveState();
-      renderPlayers();
-    }
-
-    function toggleTableFlip() {
-      const allFlipped = players.every(p => p.flipped);
-      players.forEach(p => {
-        p.flipped = !allFlipped;
-      });
-      saveState();
-      renderPlayers();
-      closeCenterMenu();
-      showToast(!allFlipped ? 'Todos los paneles girados 180°' : 'Paneles restaurados');
-    }
-
-    /**
-     * PANTALLA COMPLETA (FULLSCREEN API)
-     */
-    function updateFullscreenLabel() {
-      const label = document.getElementById('fullscreen-btn-label');
-      if (!label) return;
-      const isFull = Boolean(document.fullscreenElement || document.webkitFullscreenElement);
-      label.textContent = isFull ? 'Salir de Pantalla Completa' : 'Pantalla Completa';
-    }
-
-    async function toggleFullscreenMode() {
-      try {
-        const isFull = Boolean(document.fullscreenElement || document.webkitFullscreenElement);
-        if (!isFull) {
-          const el = document.documentElement;
-          if (el.requestFullscreen) {
-            await el.requestFullscreen();
-          } else if (el.webkitRequestFullscreen) {
-            await el.webkitRequestFullscreen();
-          } else {
-            showToast('En iPhone usa "Agregar a inicio" para pantalla completa');
-          }
-        } else {
-          if (document.exitFullscreen) {
-            await document.exitFullscreen();
-          } else if (document.webkitExitFullscreen) {
-            await document.webkitExitFullscreen();
-          }
-        }
-      } catch (err) {
-        showToast('Usa "Agregar a pantalla de inicio" para modo app');
-      } finally {
-        updateFullscreenLabel();
-        closeCenterMenu();
-      }
-    }
-
-    document.addEventListener('fullscreenchange', updateFullscreenLabel);
-    document.addEventListener('webkitfullscreenchange', updateFullscreenLabel);
-
-    /**
-     * MODIFICACIÓN DE VIDAS (CLIC Y MANTENER PRESIONADO)
-     */
-    function changeLife(playerId, delta) {
-      const player = players.find(p => p.id === playerId);
-      if (!player) return;
-      player.life += delta;
-      saveState();
-
-      const lifeEl = document.getElementById(`life-display-${playerId}`);
-      if (lifeEl) {
-        lifeEl.textContent = player.life;
-        if (player.life <= 0) {
-          lifeEl.classList.remove('text-white');
-          lifeEl.classList.add('text-red-500');
-        } else {
-          lifeEl.classList.remove('text-red-500');
-          lifeEl.classList.add('text-white');
-        }
+    /* Pantalla completa real en navegador */
+    function toggleFullscreen() {
+      if (!document.fullscreenElement) {
+        document.documentElement.requestFullscreen().catch(() => {});
+        document.getElementById('fs-status').textContent = 'Activa';
       } else {
-        renderPlayers();
+        document.exitFullscreen().catch(() => {});
+        document.getElementById('fs-status').textContent = 'Activar';
       }
+      closeModal('mesaModal');
     }
 
-    function startHold(playerId, delta) {
-      stopHold();
-      holdTimeout = setTimeout(() => {
-        holdInterval = setInterval(() => {
-          changeLife(playerId, delta);
-        }, 140);
-      }, 450);
+    /* Mantener pantalla encendida durante la partida */
+    async function keepScreenAwake() {
+      try {
+        if ('wakeLock' in navigator) {
+          await navigator.wakeLock.request('screen');
+        }
+      } catch (e) {}
+    }
+    document.addEventListener('click', keepScreenAwake, { once: true });
+
+    /* Modales */
+    function openMesaModal() {
+      document.getElementById('fs-status').textContent = document.fullscreenElement ? 'Salir' : 'Activar';
+      document.getElementById('mesaModal').classList.add('open');
     }
 
-    function stopHold() {
-      clearTimeout(holdTimeout);
-      clearInterval(holdInterval);
+    function openCmdModal(playerIdx) {
+      activePlayer = playerIdx;
+      document.getElementById('cmdModal').classList.add('open');
+      setTimeout(() => document.getElementById('cmdSearchInput').focus(), 100);
     }
 
-    function updatePlayerName(playerId, newName) {
-      const player = players.find(p => p.id === playerId);
-      if (!player) return;
-      const trimmed = newName.trim();
-      player.name = trimmed || `Jugador ${playerId + 1}`;
-      saveState();
+    function closeModal(id) {
+      document.getElementById(id).classList.remove('open');
     }
 
-    /**
-     * BUSCADOR DE COMANDANTES (SCRYFALL API MULTILINGÜE)
-     */
-    function openSearchModal(playerId) {
-      activePlayerId = playerId;
-      const player = players.find(p => p.id === playerId);
-
-      document.getElementById('modal-player-badge').textContent = player.name;
-      const removeBar = document.getElementById('remove-commander-bar');
-      if (player.commander) {
-        removeBar.classList.remove('hidden');
-      } else {
-        removeBar.classList.add('hidden');
-      }
-
-      document.getElementById('search-modal').classList.remove('hidden');
-
-      const input = document.getElementById('commander-search-input');
-      input.value = '';
-      setTimeout(() => input.focus(), 100);
+    function closeModalOnBg(e, id) {
+      if (e.target.id === id) closeModal(id);
     }
 
-    function closeSearchModal() {
-      document.getElementById('search-modal').classList.add('hidden');
-      activePlayerId = null;
-    }
-
-    function quickSearch(cardName) {
-      const input = document.getElementById('commander-search-input');
-      input.value = cardName;
-      triggerSearch();
-    }
-
-    document.getElementById('commander-search-input').addEventListener('input', () => {
+    /* Scryfall API */
+    function debouncedSearch() {
       clearTimeout(searchTimeout);
-      searchTimeout = setTimeout(triggerSearch, 350);
-    });
+      searchTimeout = setTimeout(searchCommander, 350);
+    }
 
-    async function triggerSearch() {
-      const query = document.getElementById('commander-search-input').value.trim();
-      const resultsContainer = document.getElementById('search-results');
-      const onlyCommanders = document.getElementById('only-commanders-toggle').checked;
+    async function searchCommander() {
+      const q = document.getElementById('cmdSearchInput').value.trim();
+      const list = document.getElementById('cmdResults');
+      if (q.length < 2) return;
 
-      if (query.length < 2) return;
-
-      resultsContainer.innerHTML = `
-        <div class="flex flex-col items-center justify-center py-10 text-slate-400 gap-2">
-          <div class="w-7 h-7 border-2 border-amber-400 border-t-transparent rounded-full animate-spin"></div>
-          <span class="text-xs">Buscando en Scryfall...</span>
-        </div>
-      `;
+      list.innerHTML = '<div style="color:#94a3b8; text-align:center; padding:12px;">Buscando en Scryfall...</div>';
 
       try {
-        const filter = onlyCommanders ? ' is:commander' : '';
-        const scryfallQuery = encodeURIComponent(`${query}${filter}`);
-        const url = `https://api.scryfall.com/cards/search?q=${scryfallQuery}&include_multilingual=true&unique=cards&order=edhrec`;
+        const res = await fetch(`https://api.scryfall.com/cards/search?q=${encodeURIComponent(q + ' is:commander')}`);
+        const data = await res.json();
 
-        const response = await fetch(url);
-
-        if (!response.ok) {
-          if (response.status === 404) {
-            resultsContainer.innerHTML = `
-              <div class="text-center py-8 text-slate-400">
-                <p class="text-sm font-semibold text-slate-300">No se encontraron cartas con "${escapeHtml(query)}"</p>
-                <p class="text-xs mt-1">Prueba desmarcar "Solo comandantes legales" o revisa la ortografía.</p>
-              </div>
-            `;
-            return;
-          }
-          throw new Error('Error al consultar Scryfall');
+        if (!data.data || data.data.length === 0) {
+          list.innerHTML = '<div style="color:#94a3b8; text-align:center; padding:12px;">No se encontraron comandantes</div>';
+          return;
         }
 
-        const data = await response.json();
-        const cards = (data.data || []).slice(0, 18);
-        renderSearchResults(cards);
-      } catch (error) {
-        console.error(error);
-        resultsContainer.innerHTML = `
-          <div class="text-center py-8 text-red-400 text-sm">
-            Problema de conexión con Scryfall. Intenta nuevamente.
-          </div>
-        `;
+        list.innerHTML = '';
+        data.data.slice(0, 12).forEach(card => {
+          const art = card.image_uris?.art_crop || card.card_faces?.[0]?.image_uris?.art_crop || '';
+          const item = document.createElement('div');
+          item.className = 'result-item';
+          item.innerHTML = `
+            <img class="result-thumb" src="${art}" alt="">
+            <div>
+              <div class="result-name">${card.name}</div>
+              <div class="result-type">${card.type_line}</div>
+            </div>
+          `;
+          item.onclick = () => selectCommander(card.name, art);
+          list.appendChild(item);
+        });
+      } catch (err) {
+        list.innerHTML = '<div style="color:#f87171; text-align:center; padding:12px;">Error al conectar con Scryfall</div>';
       }
     }
 
-    function extractCardArt(card) {
-      if (card.image_uris && card.image_uris.art_crop) {
-        return { artCrop: card.image_uris.art_crop };
+    function selectCommander(name, artUrl) {
+      const card = document.getElementById(`player-${activePlayer}`);
+      const label = document.getElementById(`cmd-name-${activePlayer}`);
+      label.textContent = name;
+      if (artUrl) {
+        card.style.backgroundImage = `url('${artUrl}')`;
+        card.classList.add('has-art');
       }
-      if (card.card_faces && card.card_faces[0] && card.card_faces[0].image_uris) {
-        return { artCrop: card.card_faces[0].image_uris.art_crop };
-      }
-      return null;
+      closeModal('cmdModal');
     }
 
-    function renderSearchResults(cards) {
-      const resultsContainer = document.getElementById('search-results');
-      resultsContainer.innerHTML = '';
-
-      cards.forEach((card) => {
-        const images = extractCardArt(card);
-        if (!images) return;
-
-        const displayName = card.printed_name || card.name;
-        const typeLine = card.printed_type_line || card.type_line || '';
-
-        const item = document.createElement('button');
-        item.type = 'button';
-        item.className = 'w-full flex items-center gap-3 p-2.5 rounded-2xl bg-slate-800/80 hover:bg-slate-700/90 border border-slate-700/80 hover:border-amber-500/60 text-left transition group';
-
-        item.innerHTML = `
-          <img
-            src="${images.artCrop}"
-            alt="${escapeHtml(displayName)}"
-            class="w-20 h-14 object-cover rounded-xl bg-slate-900 shrink-0 border border-slate-600 group-hover:border-amber-400 transition"
-          />
-          <div class="min-w-0 flex-1">
-            <p class="text-sm font-bold text-white group-hover:text-amber-300 truncate">${escapeHtml(displayName)}</p>
-            <p class="text-xs text-slate-400 truncate">${escapeHtml(typeLine)}</p>
-          </div>
-          <span class="text-xs font-bold text-amber-400 opacity-80 group-hover:opacity-100 pr-1">Elegir →</span>
-        `;
-
-        item.onclick = () => selectCommander(displayName, images.artCrop);
-        resultsContainer.appendChild(item);
-      });
+    function clearCommander() {
+      const card = document.getElementById(`player-${activePlayer}`);
+      const label = document.getElementById(`cmd-name-${activePlayer}`);
+      card.style.backgroundImage = '';
+      card.classList.remove('has-art');
+      label.textContent = 'Sin comandante';
+      closeModal('cmdModal');
     }
-
-    function selectCommander(name, artCrop) {
-      if (activePlayerId === null) return;
-      const player = players.find(p => p.id === activePlayerId);
-      if (player) {
-        player.commander = { name, artCrop };
-        saveState();
-        renderPlayers();
-        showToast(`Comandante asignado a ${player.name}`);
-      }
-      closeSearchModal();
-    }
-
-    function clearCurrentCommander() {
-      if (activePlayerId === null) return;
-      const player = players.find(p => p.id === activePlayerId);
-      if (player) {
-        player.commander = null;
-        saveState();
-        renderPlayers();
-        showToast(`Comandante quitado de ${player.name}`);
-      }
-      closeSearchModal();
-    }
-
-    /**
-     * MENÚ CENTRAL
-     */
-    function openCenterMenu() {
-      updateFullscreenLabel();
-      document.getElementById('center-menu-modal').classList.remove('hidden');
-    }
-
-    function closeCenterMenu() {
-      document.getElementById('center-menu-modal').classList.add('hidden');
-    }
-
-    function resetLives(clearCommanders) {
-      players.forEach((p) => {
-        p.life = 40;
-        if (clearCommanders) {
-          p.commander = null;
-        }
-      });
-      saveState();
-      renderPlayers();
-      closeCenterMenu();
-      showToast(clearCommanders ? 'Mesa reiniciada por completo' : 'Vidas reiniciadas a 40');
-    }
-
-    function showToast(message) {
-      const toast = document.getElementById('toast');
-      toast.textContent = message;
-      toast.classList.remove('opacity-0');
-      setTimeout(() => {
-        toast.classList.add('opacity-0');
-      }, 2200);
-    }
-
-    function escapeHtml(str) {
-      if (!str) return '';
-      return str
-        .replace(/&/g, '&amp;')
-        .replace(/</g, '&lt;')
-        .replace(/>/g, '&gt;')
-        .replace(/"/g, '&quot;')
-        .replace(/'/g, '&#039;');
-    }
-
-    window.addEventListener('DOMContentLoaded', renderPlayers);
   </script>
 </body>
 </html>
