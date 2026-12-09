@@ -1,0 +1,19 @@
+JSON
+{
+  "name": "Contador Commander MTG",
+  "short_name": "Commander",
+  "start_url": "/commander-contador/",
+  "scope": "/commander-contador/",
+  "display": "fullscreen",
+  "orientation": "landscape",
+  "background_color": "#090d16",
+  "theme_color": "#090d16",
+  "icons": [
+    {
+      "src": "https://svgs.scryfall.io/card-symbols/C.svg",
+      "sizes": "512x512",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}
