@@ -52,17 +52,19 @@
 
     /* Tarjeta de jugador */
     .player {
-      position: relative;
-      border-radius: var(--card-radius);
-      border: 1px solid rgba(255, 255, 255, 0.14);
-      overflow: hidden;
-      display: flex;
-      flex-direction: column;
-      justify-content: space-between;
-      padding: 12px 16px;
-      transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
-      background-size: cover;
-      background-position: center 20%;
+  position: relative;
+  border-radius: var(--card-radius);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 12px 16px;
+  transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+  background-size: contain;
+  background-repeat: no-repeat;
+  background-position: center;
+}
     }
 
     /* Temas por jugador */
